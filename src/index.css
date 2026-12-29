@@ -1,0 +1,85 @@
+@import "tailwindcss";
+
+/* Самостоятельно размещённые шрифты — без обращения к Google Fonts CDN
+   (важно: приложение должно работать и в сетях, где внешние CDN могут быть недоступны). */
+@import "@fontsource/inter/400.css";
+@import "@fontsource/inter/500.css";
+@import "@fontsource/inter/600.css";
+@import "@fontsource/inter/700.css";
+@import "@fontsource/jetbrains-mono/400.css";
+@import "@fontsource/jetbrains-mono/500.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /* Quiet Luxury / Precision Minimalism — токены темы (светлая по умолчанию, тёмная через .dark) */
+  --color-surface-0: #f9f9f8;       /* фон страницы, светлая тема */
+  --color-surface-1: #ffffff;       /* карточки цвета слоновой кости */
+  --color-surface-2: #f2f1ee;       /* второй слой поверхностей */
+  --color-ink-0: #16151a;           /* заголовки на светлом */
+  --color-ink-1: #6f6d76;           /* второстепенный текст на светлом */
+  --color-accent: #8a6a3f;          /* тёплый акцент — чуть глубже на светлом, чтобы был контраст */
+  --color-accent-soft: #d4c5a9;     /* шампань — подсветки, обводки активного спикера */
+  --color-danger: #c6433d;
+
+  --radius-card: 16px;
+  --radius-panel: 12px;
+  --radius-pill: 9999px;
+  --radius-btn: 10px;
+}
+
+.dark {
+  --color-surface-0: #0b0c0e;       /* глубокий матовый фон, не чисто чёрный */
+  --color-surface-1: #121417;       /* панели/карточки — чуть светлее фона */
+  --color-surface-2: #181b1f;
+  --color-ink-0: #f3f4f6;
+  --color-ink-1: #8a8f98;
+  --color-accent: #d4c5a9;          /* тёплый шампань на тёмном фоне читается лучше индиго */
+  --color-accent-soft: #d4c5a9;
+  --color-danger: #e2605c;
+}
+
+html, body, #root { height: 100%; }
+body {
+  @apply bg-[var(--color-surface-0)] text-[var(--color-ink-0)] font-sans antialiased;
+  letter-spacing: -0.01em;
+}
+h1, h2, h3, .tracking-tight-head { letter-spacing: -0.02em; }
+
+/* Стеклянная поверхность: тонкая рамка + лёгкое матовое стекло вместо тяжёлых теней */
+.glass {
+  background: color-mix(in srgb, var(--color-surface-1) 72%, transparent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.dark .glass { border-color: rgba(255, 255, 255, 0.08); }
+:not(.dark) .glass { border-color: rgba(22, 21, 26, 0.08); }
+
+.press { transition: transform 120ms ease, background-color 150ms ease, border-color 150ms ease; }
+.press:active { transform: scale(0.95); }
+
+/* Мягкая подсветка рамки активного спикера */
+@keyframes speaking-glow {
+  0%, 100% { box-shadow: 0 0 0 1px var(--color-accent-soft), 0 0 0 1px var(--color-accent-soft); }
+  50% { box-shadow: 0 0 0 1px var(--color-accent-soft), 0 0 22px 2px color-mix(in srgb, var(--color-accent-soft) 55%, transparent); }
+}
+.speaking { animation: speaking-glow 1.8s ease-in-out infinite; }
+
+/* Плавное появление тултипов */
+.tooltip {
+  opacity: 0;
+  transform: translateY(4px) scale(0.98);
+  transition: opacity 140ms ease, transform 140ms ease;
+  pointer-events: none;
+}
+.group:hover .tooltip, .group:focus-visible .tooltip { opacity: 1; transform: translateY(0) scale(1); }
+
+::selection { background: color-mix(in srgb, var(--color-accent-soft) 40%, transparent); }
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--color-ink-1) 35%, transparent); border-radius: 999px; }
+::-webkit-scrollbar-track { background: transparent; }
