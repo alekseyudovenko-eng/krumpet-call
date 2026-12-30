@@ -59,3 +59,11 @@ export function startRing(kind) {
 export function stopRing() {
   if (timer) { clearInterval(timer); timer = null; }
 }
+
+// Браузеры (особенно на компьютере) не дают звуку играть, пока на странице не было клика/тача —
+// «прогреваем» AudioContext по первому жесту, чтобы к моменту реального звонка звук уже работал.
+export function unlockAudioOnFirstGesture() {
+  const unlock = () => { audio(); cleanup(); };
+  const cleanup = () => ['pointerdown', 'keydown', 'touchstart'].forEach((e) => document.removeEventListener(e, unlock));
+  ['pointerdown', 'keydown', 'touchstart'].forEach((e) => document.addEventListener(e, unlock, { once: false, passive: true }));
+}

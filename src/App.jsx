@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { IDENTITIES } from './lib/config.js';
+import { unlockAudioOnFirstGesture } from './lib/ring.js';
 import Setup from './components/Setup.jsx';
 import CallScreen from './components/CallScreen.jsx';
 
@@ -35,6 +36,7 @@ export default function App() {
   const [identity, setIdentity] = useState(() => readIdentity());
 
   useEffect(() => {
+    unlockAudioOnFirstGesture();
     const fromLink = claimFromLink();
     if (fromLink) {
       localStorage.setItem(KEY, JSON.stringify(fromLink));
