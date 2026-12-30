@@ -77,6 +77,16 @@ function reserve(limit) {
   return true;
 }
 
+// String.fromCharCode(...bytes) падает на больших буферах (превышает лимит аргументов движка) —
+// настоящие фото с телефона в несколько сотен КБ/МБ как раз попадают под это; конвертируем кусками.
+function toBase64(buf) {
+  const bytes = new Uint8Array(buf);
+  let binary = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  return btoa(binary);
+}
+
 async function editPhoto(env, photoB64, mimeType, prompt, ratio) {
   const model = env.IMAGE_MODEL || DEFAULT_MODEL;
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
@@ -139,7 +149,7 @@ export default {
 
     try {
       const buf = await file.arrayBuffer();
-      const b64 = btoa(String.fromCharCode(...new Uint8Array(buf)));
+      const b64 = toBase64(buf);
       const ratio = width && height ? aspectRatio(width, height) : '1:1';
       const image = await editPhoto(env, b64, file.type || 'image/jpeg', buildPrompt(emotion, intensity), ratio);
       if (!image) return fail(headers, 422, NO_PICTURE);
