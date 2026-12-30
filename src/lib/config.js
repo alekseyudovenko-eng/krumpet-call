@@ -1,8 +1,8 @@
 // Адрес ИИ-бота Крумпета (worker/companion.js в репозитории FamilyLink) — тот же бот, что в старом приложении.
 export const COMPANION_URL = 'https://silent-wind-cd31.aleksey-udovenko.workers.dev';
 
-// Адрес Worker'а для обработки селфи (worker/selfie.js) — пока не задеплоен, функция скрыта.
-export const SELFIE_URL = '';
+// Адрес Worker'а для обработки селфи (worker/selfie.js).
+export const SELFIE_URL = 'https://selfie.aleksey-udovenko.workers.dev';
 
 // Настройки соединения: тот же бесплатный публичный брокер PeerJS для поиска собеседника,
 // сами видео/звук/сообщения идут напрямую между устройствами (P2P WebRTC).
