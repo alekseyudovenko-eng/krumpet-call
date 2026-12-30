@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Phone, PhoneOff, Moon, Sun, Wifi, WifiOff, Settings, Smartphone, Download, MessageCircle, Gamepad2 } from 'lucide-react';
+import { Phone, PhoneOff, Moon, Sun, Wifi, WifiOff, Settings, Smartphone, Download, MessageCircle, Gamepad2, Camera } from 'lucide-react';
 import { useCall } from '../hooks/useCall.js';
 import { startRing, stopRing } from '../lib/ring.js';
 import { useInstall } from '../hooks/useInstall.js';
+import { enabled as selfieEnabled } from '../lib/selfie.js';
 import ParticipantTile from './ParticipantTile.jsx';
 import ControlBar from './ControlBar.jsx';
 import ChatPanel from './ChatPanel.jsx';
 import GamesPanel from './GamesPanel.jsx';
+import SelfiePanel from './SelfiePanel.jsx';
 import Tooltip from './Tooltip.jsx';
 import PairDeviceModal from './PairDeviceModal.jsx';
 import InstallModal from './InstallModal.jsx';
@@ -23,6 +25,7 @@ export default function CallScreen({ secret, who, me, defaultPartnerName, theme,
   const [pairOpen, setPairOpen] = useState(false);
   const [installHelpOpen, setInstallHelpOpen] = useState(false);
   const [gamesOpen, setGamesOpen] = useState(false);
+  const [selfieOpen, setSelfieOpen] = useState(false);
   const [checkOpen, setCheckOpen] = useState(false);
   const partnerName = call.partnerName || defaultPartnerName;
   const inCall = call.callState === 'active';
@@ -92,6 +95,14 @@ export default function CallScreen({ secret, who, me, defaultPartnerName, theme,
               >
                 <Gamepad2 size={15} strokeWidth={1.5} /> Игры
               </button>
+              {selfieEnabled() && (
+                <button
+                  onClick={() => { setMenuOpen(false); setSelfieOpen(true); }}
+                  className="press flex w-full items-center gap-2 rounded-[var(--radius-btn)] px-3 py-2 text-left hover:bg-[var(--color-surface-2)]"
+                >
+                  <Camera size={15} strokeWidth={1.5} /> Селфи
+                </button>
+              )}
               <button
                 onClick={() => { setMenuOpen(false); toggleTheme(); }}
                 className="press flex w-full items-center gap-2 rounded-[var(--radius-btn)] px-3 py-2 text-left hover:bg-[var(--color-surface-2)]"
@@ -214,6 +225,7 @@ export default function CallScreen({ secret, who, me, defaultPartnerName, theme,
         partnerName={partnerName} botEnabled={call.botEnabled} thinking={call.thinking}
       />
       <GamesPanel open={gamesOpen} onClose={() => setGamesOpen(false)} call={call} />
+      <SelfiePanel open={selfieOpen} onClose={() => setSelfieOpen(false)} />
     </div>
   );
 }
