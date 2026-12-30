@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { createNet } from '../lib/net.js';
+import * as companion from '../lib/companion.js';
+import { uid } from '../lib/util.js';
 
 // Простой детектор "кто сейчас говорит" через громкость дорожки — для подсветки активного спикера.
 function useSpeaking(stream) {
@@ -32,6 +34,7 @@ export function useCall({ secret, name }) {
   const netRef = useRef(null);
   const callRef = useRef(null); // активный медиа-вызов PeerJS
   const isDialerRef = useRef(false); // только тот, кто реально набирает номер, поднимает PeerJS media-call
+  const gameListenersRef = useRef(new Set()); // подписчики на сообщения игр (game/stroke/wipe/_connected)
   const [status, setStatus] = useState('connecting'); // connecting | waiting | busy | online | offline
   const [partnerName, setPartnerName] = useState('');
   const [callState, setCallState] = useState('idle'); // idle | calling | ringing | connecting | active
@@ -73,7 +76,11 @@ export function useCall({ secret, name }) {
         secret, name,
         on: {
           status: (s, pname) => { if (!cancelled) { setStatus(s); if (pname) setPartnerName(pname); } },
-          connect: (pname) => { if (!cancelled) { setStatus('online'); setPartnerName(pname); } },
+          connect: (pname) => {
+            if (cancelled) return;
+            setStatus('online'); setPartnerName(pname);
+            gameListenersRef.current.forEach((fn) => fn({ t: '_connected' }));
+          },
           disconnect: () => { if (!cancelled) { setStatus('waiting'); setCallState('idle'); setRemoteStream(null); } },
           message: (msg) => {
             if (cancelled) return;
@@ -91,7 +98,11 @@ export function useCall({ secret, name }) {
             } else if (msg.t === 'call-end') {
               setCallState('idle'); setRemoteStream(null); callRef.current?.close(); callRef.current = null;
             } else if (msg.t === 'chat') {
-              setMessages((m) => [...m, { from: 'them', text: msg.text, at: Date.now() }]);
+              setMessages((m) => (m.some((r) => r.id === msg.id) ? m : [...m, {
+                id: msg.id, text: msg.text, at: msg.at ?? Date.now(), mine: false, ask: !!msg.ask, bot: !!msg.bot,
+              }]));
+            } else {
+              gameListenersRef.current.forEach((fn) => fn(msg)); // игры (game/stroke/wipe) — отдельный подписчик
             }
           },
           media: (call) => {
@@ -186,15 +197,56 @@ export function useCall({ secret, name }) {
     setCamOn(track.enabled);
   }, [localStream]);
 
-  const sendChat = useCallback((text) => {
+  const [thinking, setThinking] = useState(false);
+  const thinkingRef = useRef(false);
+  const messagesRef = useRef(messages);
+  messagesRef.current = messages;
+
+  const forBot = (text) => companion.enabled() && /^\s*крумпет(?![а-яё])/i.test(text);
+
+  const post = useCallback((text, flags) => {
+    const record = { id: uid(), text: text.trim(), at: Date.now(), mine: true, ...flags };
+    if (!record.text) return null;
+    setMessages((m) => [...m, record]);
+    netRef.current?.send({ t: 'chat', id: record.id, text: record.text, at: record.at, ask: flags?.ask, bot: flags?.bot });
+    return record;
+  }, []);
+
+  const sendChat = useCallback(async (text) => {
     if (!text.trim()) return;
-    netRef.current?.send({ t: 'chat', text });
-    setMessages((m) => [...m, { from: 'me', text, at: Date.now() }]);
+    if (!forBot(text)) return void post(text);
+    if (thinkingRef.current) return; // пока бот думает, второй вопрос не отправляем
+    const question = post(text, { ask: true });
+    if (!question) return;
+    thinkingRef.current = true;
+    setThinking(true);
+    try {
+      const history = messagesRef.current.filter((r) => r.ask || r.bot).slice(-8)
+        .map((r) => ({ role: r.bot ? 'assistant' : 'user', content: r.text }));
+      history.push({ role: 'user', content: text });
+      const reply = await companion.ask(history);
+      post(reply, { bot: true });
+    } catch (e) {
+      setError(e.message || 'Крумпет не отвечает. Проверь интернет');
+      setTimeout(() => setError(''), 5000);
+    }
+    thinkingRef.current = false;
+    setThinking(false);
+  }, [post]);
+
+  // Низкоуровневый доступ к тому же соединению — для игр (отдельный канал сообщений t:'game'/'stroke'/'wipe').
+  const sendRaw = useCallback((msg) => netRef.current?.send(msg) ?? false, []);
+  const getRole = useCallback(() => netRef.current?.role ?? null, []);
+  const addGameListener = useCallback((fn) => {
+    gameListenersRef.current.add(fn);
+    return () => gameListenersRef.current.delete(fn);
   }, []);
 
   return {
     status, partnerName, callState, localStream, remoteStream, micOn, camOn,
-    localSpeaking, remoteSpeaking, messages, error, elapsed,
+    localSpeaking, remoteSpeaking, messages, error, elapsed, thinking, botEnabled: companion.enabled(),
     invite, accept, decline, hangup, toggleMic, toggleCam, sendChat,
+    sendRaw, getRole, addGameListener, activePC: () => (callState === 'active' ? callRef.current?.peerConnection ?? null : null),
+    netRef,
   };
 }

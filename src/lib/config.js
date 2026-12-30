@@ -1,3 +1,6 @@
+// Адрес ИИ-бота Крумпета (worker/companion.js в репозитории FamilyLink) — тот же бот, что в старом приложении.
+export const COMPANION_URL = 'https://silent-wind-cd31.aleksey-udovenko.workers.dev';
+
 // Настройки соединения: тот же бесплатный публичный брокер PeerJS для поиска собеседника,
 // сами видео/звук/сообщения идут напрямую между устройствами (P2P WebRTC).
 export const PEER_CONFIG = {
@@ -19,9 +22,20 @@ export const PEER_CONFIG = {
   },
 };
 
+// Только для автотестов: подмена адреса сервера поиска собеседника на локальный (не используется в проде).
+export function peerConfig() {
+  try {
+    const override = localStorage.getItem('kc-peer-override');
+    if (override) return { ...PEER_CONFIG, ...JSON.parse(override) };
+  } catch { /* ignore */ }
+  return PEER_CONFIG;
+}
+
 // Два фиксированных устройства, два фиксированных имени — настройка происходит один раз через
 // личную ссылку вида ?me=dad#s=<секрет>, дальше на экране только кнопка вызова, без форм и кодов.
 export const IDENTITIES = {
   dad: { me: 'Папа', partner: 'Катя' },
   daughter: { me: 'Катя', partner: 'Папа' },
 };
+
+export const otherWho = (who) => Object.keys(IDENTITIES).find((k) => k !== who);

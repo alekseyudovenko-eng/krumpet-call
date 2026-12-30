@@ -1,18 +1,28 @@
 import { useState } from 'react';
-import { Phone, PhoneOff, Moon, Sun, Wifi, WifiOff, LogOut } from 'lucide-react';
+import { Phone, PhoneOff, Moon, Sun, Wifi, WifiOff, Settings, Smartphone, Download, MessageCircle, Gamepad2 } from 'lucide-react';
 import { useCall } from '../hooks/useCall.js';
+import { useInstall } from '../hooks/useInstall.js';
 import ParticipantTile from './ParticipantTile.jsx';
 import ControlBar from './ControlBar.jsx';
 import ChatPanel from './ChatPanel.jsx';
+import GamesPanel from './GamesPanel.jsx';
 import Tooltip from './Tooltip.jsx';
+import PairDeviceModal from './PairDeviceModal.jsx';
+import InstallModal from './InstallModal.jsx';
+import CheckModal from './CheckModal.jsx';
 
 const fmt = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 
-export default function CallScreen({ secret, me, defaultPartnerName, theme, toggleTheme, onReset }) {
+export default function CallScreen({ secret, who, me, defaultPartnerName, theme, toggleTheme, onReset }) {
   const call = useCall({ secret, name: me });
+  const install = useInstall();
   const [gridView, setGridView] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [pairOpen, setPairOpen] = useState(false);
+  const [installHelpOpen, setInstallHelpOpen] = useState(false);
+  const [gamesOpen, setGamesOpen] = useState(false);
+  const [checkOpen, setCheckOpen] = useState(false);
   const partnerName = call.partnerName || defaultPartnerName;
   const inCall = call.callState === 'active';
 
@@ -28,11 +38,11 @@ export default function CallScreen({ secret, me, defaultPartnerName, theme, togg
         </div>
         <div className="min-w-0 flex-1">
           <p className="tracking-tight-head truncate text-sm font-semibold leading-tight">{partnerName}</p>
-          <p className="flex items-center gap-1 text-xs text-[var(--color-ink-1)]">
+          <button onClick={() => setCheckOpen(true)} className="flex items-center gap-1 text-xs text-[var(--color-ink-1)] underline-offset-2 hover:underline">
             {call.status === 'online' ? <Wifi size={11} strokeWidth={1.5} /> : <WifiOff size={11} strokeWidth={1.5} />}
             {statusLabel}
             {inCall && <span className="font-mono ml-1 text-[var(--color-ink-1)]">· {fmt(call.elapsed)}</span>}
-          </p>
+          </button>
         </div>
         {!inCall && call.callState === 'idle' && (
           <Tooltip label={`Позвонить: ${partnerName}`}>
@@ -43,6 +53,26 @@ export default function CallScreen({ secret, me, defaultPartnerName, theme, togg
             >
               <Phone size={15} strokeWidth={1.5} />
               Позвонить
+            </button>
+          </Tooltip>
+        )}
+        <Tooltip label="Игры">
+          <button
+            onClick={() => setGamesOpen(true)}
+            className="press grid h-9 w-9 flex-none place-items-center rounded-full text-[var(--color-ink-1)] hover:bg-[var(--color-surface-2)]"
+            aria-label="Игры"
+          >
+            <Gamepad2 size={16} strokeWidth={1.5} />
+          </button>
+        </Tooltip>
+        {!inCall && (
+          <Tooltip label="Чат">
+            <button
+              onClick={() => setChatOpen(true)}
+              className="press grid h-9 w-9 flex-none place-items-center rounded-full text-[var(--color-ink-1)] hover:bg-[var(--color-surface-2)]"
+              aria-label="Чат"
+            >
+              <MessageCircle size={16} strokeWidth={1.5} />
             </button>
           </Tooltip>
         )}
@@ -59,10 +89,24 @@ export default function CallScreen({ secret, me, defaultPartnerName, theme, togg
             className="press grid h-9 w-9 flex-none place-items-center rounded-full text-[var(--color-ink-1)] hover:bg-[var(--color-surface-2)]"
             aria-label="Ещё"
           >
-            <LogOut size={16} strokeWidth={1.5} />
+            <Settings size={16} strokeWidth={1.5} />
           </button>
           {menuOpen && (
-            <div className="glass absolute right-0 top-11 w-44 rounded-[var(--radius-panel)] p-1.5 text-sm">
+            <div className="glass absolute right-0 top-11 w-56 rounded-[var(--radius-panel)] p-1.5 text-sm">
+              {!install.installed && (
+                <button
+                  onClick={async () => { setMenuOpen(false); if (!(await install.install())) setInstallHelpOpen(true); }}
+                  className="press flex w-full items-center gap-2 rounded-[var(--radius-btn)] px-3 py-2 text-left hover:bg-[var(--color-surface-2)]"
+                >
+                  <Download size={15} strokeWidth={1.5} /> Установить на телефон
+                </button>
+              )}
+              <button
+                onClick={() => { setMenuOpen(false); setPairOpen(true); }}
+                className="press flex w-full items-center gap-2 rounded-[var(--radius-btn)] px-3 py-2 text-left hover:bg-[var(--color-surface-2)]"
+              >
+                <Smartphone size={15} strokeWidth={1.5} /> Привязать устройство
+              </button>
               <button
                 onClick={onReset}
                 className="press w-full rounded-[var(--radius-btn)] px-3 py-2 text-left text-[var(--color-danger)] hover:bg-[var(--color-surface-2)]"
@@ -73,6 +117,10 @@ export default function CallScreen({ secret, me, defaultPartnerName, theme, togg
           )}
         </div>
       </header>
+
+      {pairOpen && <PairDeviceModal who={who} secret={secret} onClose={() => setPairOpen(false)} />}
+      {installHelpOpen && <InstallModal ios={install.ios} onClose={() => setInstallHelpOpen(false)} />}
+      <CheckModal open={checkOpen} onClose={() => setCheckOpen(false)} call={call} />
 
       {/* Основная область */}
       <main className="relative flex-1 bg-[var(--color-surface-0)] p-4">
@@ -155,7 +203,11 @@ export default function CallScreen({ secret, me, defaultPartnerName, theme, togg
         )}
       </main>
 
-      <ChatPanel open={chatOpen} onClose={() => setChatOpen(false)} messages={call.messages} onSend={call.sendChat} partnerName={partnerName} />
+      <ChatPanel
+        open={chatOpen} onClose={() => setChatOpen(false)} messages={call.messages} onSend={call.sendChat}
+        partnerName={partnerName} botEnabled={call.botEnabled} thinking={call.thinking}
+      />
+      <GamesPanel open={gamesOpen} onClose={() => setGamesOpen(false)} call={call} />
     </div>
   );
 }

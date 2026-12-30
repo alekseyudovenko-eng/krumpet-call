@@ -2,7 +2,7 @@
 // Роль "a"/"b" не выбирается заранее: оба устройства пробуют занять место "a", кто успел первым,
 // тот его и получает, второй автоматически становится "b" и набирает его.
 import { Peer } from 'peerjs';
-import { PEER_CONFIG } from './config.js';
+import { peerConfig } from './config.js';
 
 const enc = new TextEncoder();
 const hex = (buf) => Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('');
@@ -22,13 +22,7 @@ export async function createNet({ secret, name, on }) {
   let role = null, otherRole = null, otherId = null;
 
   function start(wanted = 'a') {
-    // Только для автотестов: подмена адреса сервера поиска собеседника на локальный (не используется в проде).
-    let config = PEER_CONFIG;
-    try {
-      const override = localStorage.getItem('kc-peer-override');
-      if (override) config = { ...PEER_CONFIG, ...JSON.parse(override) };
-    } catch { /* ignore */ }
-    peer = new Peer(idOf(wanted), config);
+    peer = new Peer(idOf(wanted), peerConfig());
     peer.on('open', () => {
       role = wanted;
       otherRole = role === 'a' ? 'b' : 'a';

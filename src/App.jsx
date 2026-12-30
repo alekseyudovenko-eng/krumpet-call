@@ -43,12 +43,18 @@ export default function App() {
     }
   }, []);
 
-  if (!identity || !IDENTITIES[identity.who]) return <Setup theme={theme} toggleTheme={toggleTheme} />;
+  const claim = (next) => {
+    localStorage.setItem(KEY, JSON.stringify(next));
+    setIdentity(next);
+  };
+
+  if (!identity || !IDENTITIES[identity.who]) return <Setup theme={theme} toggleTheme={toggleTheme} onClaim={claim} />;
 
   const id = IDENTITIES[identity.who];
   return (
     <CallScreen
       secret={identity.secret}
+      who={identity.who}
       me={id.me}
       defaultPartnerName={id.partner}
       theme={theme}
