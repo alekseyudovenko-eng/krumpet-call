@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Phone, PhoneOff, Moon, Sun, Wifi, WifiOff, Settings, Smartphone, Download, MessageCircle, Gamepad2 } from 'lucide-react';
 import { useCall } from '../hooks/useCall.js';
+import { startRing, stopRing } from '../lib/ring.js';
 import { useInstall } from '../hooks/useInstall.js';
 import ParticipantTile from './ParticipantTile.jsx';
 import ControlBar from './ControlBar.jsx';
@@ -25,6 +26,13 @@ export default function CallScreen({ secret, who, me, defaultPartnerName, theme,
   const [checkOpen, setCheckOpen] = useState(false);
   const partnerName = call.partnerName || defaultPartnerName;
   const inCall = call.callState === 'active';
+
+  useEffect(() => {
+    if (call.callState === 'ringing') startRing('incoming');
+    else if (call.callState === 'calling') startRing('outgoing');
+    else stopRing();
+    return stopRing;
+  }, [call.callState]);
 
   const statusLabel =
     call.status === 'online' ? 'на связи' : call.status === 'waiting' ? 'ждём собеседника' : call.status === 'busy' ? 'это место занято' : 'подключаемся…';
