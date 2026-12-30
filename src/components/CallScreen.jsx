@@ -40,16 +40,16 @@ export default function CallScreen({ secret, who, me, defaultPartnerName, theme,
   return (
     <div className="flex h-dvh flex-col overflow-hidden">
       {/* Верхняя панель */}
-      <header className="glass z-10 flex items-center gap-3 px-5 py-3.5">
-        <div className="grid h-9 w-9 flex-none place-items-center rounded-full bg-[var(--color-accent)]/15 text-sm font-semibold text-[var(--color-accent)]">
+      <header className="glass z-10 flex items-center gap-1.5 px-3 py-2.5 sm:gap-3 sm:px-5 sm:py-3.5">
+        <div className="grid h-8 w-8 flex-none place-items-center rounded-full bg-[var(--color-accent)]/15 text-sm font-semibold text-[var(--color-accent)] sm:h-9 sm:w-9">
           {partnerName?.[0]?.toUpperCase()}
         </div>
         <div className="min-w-0 flex-1">
           <p className="tracking-tight-head truncate text-sm font-semibold leading-tight">{partnerName}</p>
-          <button onClick={() => setCheckOpen(true)} className="flex items-center gap-1 text-xs text-[var(--color-ink-1)] underline-offset-2 hover:underline">
-            {call.status === 'online' ? <Wifi size={11} strokeWidth={1.5} /> : <WifiOff size={11} strokeWidth={1.5} />}
-            {statusLabel}
-            {inCall && <span className="font-mono ml-1 text-[var(--color-ink-1)]">· {fmt(call.elapsed)}</span>}
+          <button onClick={() => setCheckOpen(true)} className="flex items-center gap-1 truncate text-xs text-[var(--color-ink-1)] underline-offset-2 hover:underline">
+            {call.status === 'online' ? <Wifi size={11} strokeWidth={1.5} className="flex-none" /> : <WifiOff size={11} strokeWidth={1.5} className="flex-none" />}
+            <span className="truncate">{statusLabel}</span>
+            {inCall && <span className="font-mono ml-1 flex-none text-[var(--color-ink-1)]">· {fmt(call.elapsed)}</span>}
           </button>
         </div>
         {!inCall && call.callState === 'idle' && (
@@ -57,50 +57,48 @@ export default function CallScreen({ secret, who, me, defaultPartnerName, theme,
             <button
               onClick={call.invite}
               disabled={call.status !== 'online'}
-              className="press flex items-center gap-2 rounded-[var(--radius-pill)] bg-[var(--color-accent)] px-4 py-2 text-sm font-medium text-[var(--color-surface-0)] disabled:opacity-40"
+              aria-label="Позвонить"
+              className="press flex flex-none items-center gap-2 rounded-[var(--radius-pill)] bg-[var(--color-accent)] px-3 py-2 text-sm font-medium text-[var(--color-surface-0)] disabled:opacity-40 sm:px-4"
             >
               <Phone size={15} strokeWidth={1.5} />
-              Позвонить
+              <span className="hidden sm:inline">Позвонить</span>
             </button>
           </Tooltip>
         )}
-        <Tooltip label="Игры">
-          <button
-            onClick={() => setGamesOpen(true)}
-            className="press grid h-9 w-9 flex-none place-items-center rounded-full text-[var(--color-ink-1)] hover:bg-[var(--color-surface-2)]"
-            aria-label="Игры"
-          >
-            <Gamepad2 size={16} strokeWidth={1.5} />
-          </button>
-        </Tooltip>
         {!inCall && (
           <Tooltip label="Чат">
             <button
               onClick={() => setChatOpen(true)}
-              className="press grid h-9 w-9 flex-none place-items-center rounded-full text-[var(--color-ink-1)] hover:bg-[var(--color-surface-2)]"
+              className="press grid h-8 w-8 flex-none place-items-center rounded-full text-[var(--color-ink-1)] hover:bg-[var(--color-surface-2)] sm:h-9 sm:w-9"
               aria-label="Чат"
             >
               <MessageCircle size={16} strokeWidth={1.5} />
             </button>
           </Tooltip>
         )}
-        <button
-          onClick={toggleTheme}
-          className="press grid h-9 w-9 flex-none place-items-center rounded-full text-[var(--color-ink-1)] hover:bg-[var(--color-surface-2)]"
-          aria-label="Переключить тему"
-        >
-          {theme === 'dark' ? <Sun size={16} strokeWidth={1.5} /> : <Moon size={16} strokeWidth={1.5} />}
-        </button>
-        <div className="group relative">
+        <div className="group relative flex-none">
           <button
             onClick={() => setMenuOpen((v) => !v)}
-            className="press grid h-9 w-9 flex-none place-items-center rounded-full text-[var(--color-ink-1)] hover:bg-[var(--color-surface-2)]"
+            className="press grid h-8 w-8 flex-none place-items-center rounded-full text-[var(--color-ink-1)] hover:bg-[var(--color-surface-2)] sm:h-9 sm:w-9"
             aria-label="Ещё"
           >
             <Settings size={16} strokeWidth={1.5} />
           </button>
           {menuOpen && (
-            <div className="glass absolute right-0 top-11 w-56 rounded-[var(--radius-panel)] p-1.5 text-sm">
+            <div className="glass absolute right-0 top-10 w-56 rounded-[var(--radius-panel)] p-1.5 text-sm sm:top-11">
+              <button
+                onClick={() => { setMenuOpen(false); setGamesOpen(true); }}
+                className="press flex w-full items-center gap-2 rounded-[var(--radius-btn)] px-3 py-2 text-left hover:bg-[var(--color-surface-2)]"
+              >
+                <Gamepad2 size={15} strokeWidth={1.5} /> Игры
+              </button>
+              <button
+                onClick={() => { setMenuOpen(false); toggleTheme(); }}
+                className="press flex w-full items-center gap-2 rounded-[var(--radius-btn)] px-3 py-2 text-left hover:bg-[var(--color-surface-2)]"
+              >
+                {theme === 'dark' ? <Sun size={15} strokeWidth={1.5} /> : <Moon size={15} strokeWidth={1.5} />}
+                {theme === 'dark' ? 'Светлая тема' : 'Тёмная тема'}
+              </button>
               {!install.installed && (
                 <button
                   onClick={async () => { setMenuOpen(false); if (!(await install.install())) setInstallHelpOpen(true); }}
