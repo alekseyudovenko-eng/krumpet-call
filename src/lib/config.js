@@ -7,6 +7,13 @@ export const SELFIE_URL = 'https://selfie.aleksey-udovenko.workers.dev';
 // Настройки соединения: тот же бесплатный публичный брокер PeerJS для поиска собеседника,
 // сами видео/звук/сообщения идут напрямую между устройствами (P2P WebRTC).
 export const PEER_CONFIG = {
+  // Свой сервер поиска собеседника (supabase/signal) вместо публичного 0.peerjs.com — у части
+  // российских провайдеров он не отвечает (виден DPI как известный WebRTC-сервис), а свой домен
+  // блокируют намного реже.
+  host: 'mqwtegmpfzpbgatxlbuh.supabase.co',
+  port: 443,
+  path: '/functions/v1/signal/',
+  secure: true,
   config: {
     sdpSemantics: 'unified-plan',
     iceServers: [
