@@ -1,6 +1,7 @@
 import { useRef, useState, useEffect } from 'react';
 import { Send, X, Sparkles } from 'lucide-react';
 import { BOT_NAME } from '../lib/companion.js';
+import krumpetAvatar from '../assets/krumpet.png';
 
 export default function ChatPanel({ open, onClose, messages, onSend, partnerName, botEnabled, thinking }) {
   const [text, setText] = useState('');
@@ -36,7 +37,8 @@ export default function ChatPanel({ open, onClose, messages, onSend, partnerName
       <div ref={listRef} className="flex-1 space-y-2.5 overflow-y-auto px-5 py-4">
         {messages.length === 0 && <p className="text-center text-xs text-[var(--color-ink-1)]">Сообщений пока нет</p>}
         {messages.map((m) => (
-          <div key={m.id} className={`flex ${m.bot ? 'justify-start' : m.mine ? 'justify-end' : 'justify-start'}`}>
+          <div key={m.id} className={`flex items-end gap-1.5 ${m.bot ? 'justify-start' : m.mine ? 'justify-end' : 'justify-start'}`}>
+            {m.bot && <img src={krumpetAvatar} alt="" className="h-6 w-6 flex-none rounded-full" />}
             <div
               className={`max-w-[80%] rounded-[var(--radius-panel)] px-3.5 py-2 text-sm leading-snug
                 ${m.bot ? 'border border-[var(--color-accent)]/30 bg-[var(--color-accent)]/10 text-[var(--color-ink-0)]'
@@ -48,7 +50,8 @@ export default function ChatPanel({ open, onClose, messages, onSend, partnerName
           </div>
         ))}
         {thinking && (
-          <div className="flex justify-start">
+          <div className="flex items-end justify-start gap-1.5">
+            <img src={krumpetAvatar} alt="" className="h-6 w-6 flex-none rounded-full" />
             <div className="max-w-[80%] rounded-[var(--radius-panel)] border border-[var(--color-accent)]/30 bg-[var(--color-accent)]/10 px-3.5 py-2 text-sm text-[var(--color-ink-1)]">
               Крумпет придумывает…
             </div>
