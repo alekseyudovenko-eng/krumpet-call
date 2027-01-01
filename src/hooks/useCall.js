@@ -30,7 +30,7 @@ function useSpeaking(stream) {
   return speaking;
 }
 
-export function useCall({ secret, name }) {
+export function useCall({ secret, name, who }) {
   const netRef = useRef(null);
   const callRef = useRef(null); // активный медиа-вызов PeerJS
   const isDialerRef = useRef(false); // только тот, кто реально набирает номер, поднимает PeerJS media-call
@@ -73,7 +73,7 @@ export function useCall({ secret, name }) {
     let net;
     (async () => {
       net = await createNet({
-        secret, name,
+        secret, name, who,
         on: {
           status: (s, pname) => { if (!cancelled) { setStatus(s); if (pname) setPartnerName(pname); } },
           connect: (pname) => {

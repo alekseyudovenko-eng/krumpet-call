@@ -17,7 +17,7 @@ import CheckModal from './CheckModal.jsx';
 const fmt = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 
 export default function CallScreen({ secret, who, me, defaultPartnerName, theme, toggleTheme, onReset }) {
-  const call = useCall({ secret, name: me });
+  const call = useCall({ secret, name: me, who });
   const install = useInstall();
   const [gridView, setGridView] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);

@@ -4,16 +4,16 @@ export const COMPANION_URL = 'https://silent-wind-cd31.aleksey-udovenko.workers.
 // Адрес Worker'а для обработки селфи (worker/selfie.js).
 export const SELFIE_URL = 'https://selfie.aleksey-udovenko.workers.dev';
 
-// Настройки соединения: тот же бесплатный публичный брокер PeerJS для поиска собеседника,
-// сами видео/звук/сообщения идут напрямую между устройствами (P2P WebRTC).
+// Свой проект Supabase — используется как сервер поиска собеседника (Realtime) в net.js вместо
+// публичного 0.peerjs.com и воркеров на workers.dev: у части российских провайдеров они не отвечают,
+// а отдельная Edge Function как сигнальный сервер (пробовали раньше) держит WebSocket недолго и не
+// шарит память между инстансами — для игры в "найти друг друга" не годится, а Realtime как раз для этого.
+export const SUPABASE_URL = 'https://mqwtegmpfzpbgatxlbuh.supabase.co';
+export const SUPABASE_ANON_KEY = 'sb_publishable_9V2byUhi5JxpdqJWUZo3vA_l_g07BCA';
+
+// iceServers для WebRTC (используются и в net.js напрямую, и в старом PeerJS-коде ниже —
+// он ещё нужен для подключения нового устройства по коду и для диагностики связи).
 export const PEER_CONFIG = {
-  // Свой сервер поиска собеседника (supabase/signal) вместо публичного 0.peerjs.com — у части
-  // российских провайдеров он не отвечает (виден DPI как известный WebRTC-сервис), а свой домен
-  // блокируют намного реже.
-  host: 'mqwtegmpfzpbgatxlbuh.supabase.co',
-  port: 443,
-  path: '/functions/v1/signal/',
-  secure: true,
   config: {
     sdpSemantics: 'unified-plan',
     iceServers: [
