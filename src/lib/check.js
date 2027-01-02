@@ -1,7 +1,7 @@
 // Проверка связи: показывает, на каком шаге обрывается соединение, и не глушит ли сеть именно звук.
 // В отчёт не попадают ни адреса устройств, ни код комнаты.
-import { Peer } from 'peerjs';
-import { PEER_CONFIG, peerConfig } from './config.js';
+import { createClient } from '@supabase/supabase-js';
+import { PEER_CONFIG, SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 
 const TIMEOUT = 8000;
 const uid = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => b.toString(16).padStart(2, '0')).join('');
@@ -25,13 +25,24 @@ function probe(server, type) {
   });
 }
 
+// Сервер поиска собеседника — теперь Supabase Realtime (см. net.js), а не публичный PeerJS-брокер.
 function signaling() {
   return new Promise((resolve) => {
-    const peer = new Peer(`kcr-check-${uid()}`, peerConfig());
-    const done = (ok) => { clearTimeout(timer); peer.destroy(); resolve(ok); };
+    let settled = false;
+    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const channel = supabase.channel(`kcr-check-${uid()}`);
+    const done = (ok) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      channel.unsubscribe();
+      resolve(ok);
+    };
     const timer = setTimeout(() => done(false), TIMEOUT);
-    peer.on('open', () => done(true));
-    peer.on('error', () => done(false));
+    channel.subscribe((status) => {
+      if (status === 'SUBSCRIBED') done(true);
+      else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') done(false);
+    });
   });
 }
 
